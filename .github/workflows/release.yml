@@ -1,0 +1,29 @@
+# Costruisce l'installer di Windows e pubblica il rilascio in automatico.
+# Parte quando si carica un tag che inizia con "v" (es. v1.0.3).
+# Usa un computer Windows di GitHub: non serve costruire niente a mano.
+name: Rilascio
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  costruisci:
+    runs-on: windows-latest
+    steps:
+      - name: Scarica i file
+        uses: actions/checkout@v4
+      - name: Prepara Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installa le dipendenze
+        run: npm install
+      - name: Costruisci e pubblica
+        run: npm run build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,42 @@
+{
+  "name": "accademia-hacking",
+  "version": "1.0.2",
+  "description": "Accademia Hacking - gioco desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "it.spstudiodigitale.accademiahacking",
+    "productName": "Accademia Hacking",
+    "files": [
+      "main.js",
+      "Accademia Hacking.html"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icona.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Sampoli94",
+      "repo": "accademia-hacking-releases"
+    }
+  }
+}
