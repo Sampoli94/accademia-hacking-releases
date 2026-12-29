@@ -36,7 +36,8 @@
     "publish": {
       "provider": "github",
       "owner": "Sampoli94",
-      "repo": "accademia-hacking-releases"
+      "repo": "accademia-hacking-releases",
+      "releaseType": "release"
     }
   }
 }
