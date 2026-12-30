@@ -2730,8 +2730,8 @@ G.com('strings', 'mostra i testi leggibili dentro un file', 'strings FILE', ({ s
 G.com('file', 'riconosce il tipo di un file dal contenuto', 'file FILE', ({ sess, arg }) => arg.slice(1).map((f) => { const r = G.fs.leggi(sess, f); if (r.err) return f + ': ' + r.err; const c = r.c; return f + ': ' + (/^\x7fELF/.test(c) ? 'ELF 64-bit LSB executable, x86-64' : /^MZ/.test(c) ? 'PE32+ executable (GUI) x86-64, for MS Windows' : /^\xff\xd8/.test(c) ? 'JPEG image data' : /^PK/.test(c) ? 'Zip archive data' : /^%PDF/.test(c) ? 'PDF document' : /^PCAP/.test(c) ? 'pcap capture file' : /^SQLite/.test(c) ? 'SQLite 3.x database' : /^#!.*python/.test(c) ? 'Python script, ASCII text executable' : /^#!/.test(c) ? 'Bourne-Again shell script, ASCII text executable' : c ? 'ASCII text' : 'empty'); }).join('\n') + '\n');
 
 // Sezione 8 - Aiuto, variabili e script Bash
-G.com('help', 'elenca i comandi disponibili', 'help', ({ sess }) => 'Comandi disponibili (man NOME per la spiegazione):\n\n' + Object.keys(G.comandi).filter((k) => !G.comandi[k].kali || sess.host.id === 'kali').sort().map((k) => '  ' + G.pad(k, 24) + G.comandi[k].des).join('\n') + '\n');
-G.com('man', 'spiega un comando', 'man COMANDO', ({ arg }) => { const c = G.comandi[arg[1]]; return c ? 'NOME\n  ' + arg[1] + ' - ' + c.des + '\n\nUSO\n  ' + c.uso.replace(/\n/g, '\n  ') + '\n' : { err: 'Nessuna voce di manuale per ' + (arg[1] || '(manca il nome)'), code: 1 }; });
+G.com('help', 'elenca i comandi disponibili', 'help', ({ sess }) => G.t('help_intro') + '\n\n' + Object.keys(G.comandi).filter((k) => !G.comandi[k].kali || sess.host.id === 'kali').sort().map((k) => '  ' + G.pad(k, 24) + G.descrComando(k)).join('\n') + '\n');
+G.com('man', 'spiega un comando', 'man COMANDO', ({ arg }) => { const c = G.comandi[arg[1]]; return c ? G.t('man_nome') + '\n  ' + arg[1] + ' - ' + G.descrComando(arg[1]) + '\n\n' + G.t('man_uso') + '\n  ' + c.uso.replace(/\n/g, '\n  ') + '\n' : { err: G.t('man_nessuna') + ' ' + (arg[1] || G.t('man_manca')), code: 1 }; });
 G.com('clear', 'pulisce lo schermo', 'clear', ({ term }) => { if (term.pulisci) term.pulisci(); return ''; });
 G.com('echo', 'scrive un testo', 'echo [-n] [-e] TESTO', ({ arg }) => { const a = arg.slice(1); let n = false, e = false; while (/^-[ne]+$/.test(a[0] || '')) { const x = a.shift(); n = n || x.includes('n'); e = e || x.includes('e'); } let t = a.join(' '); if (e) t = t.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))); return t + (n ? '' : '\n'); });
 G.com('printf', 'scrive un testo con un formato', "printf 'Porta %s\\n' 80", ({ arg }) => { let k = 2; return (arg[1] || '').replace(/%[sd]/g, () => (arg[k++] !== undefined ? arg[k - 1] : '')).replace(/\\n/g, '\n').replace(/\\t/g, '\t'); });
@@ -2862,20 +2862,20 @@ G.com('ufw', 'gestisce il firewall', 'ufw status\nufw allow PORTA\nufw deny PORT
 // Per aggiungere un pacchetto "conosciuto" non serve nulla: apt install accetta qualsiasi nome.
 G.com('apt', 'aggiorna il sistema e installa programmi', 'apt update\napt upgrade\napt install NOME [NOME...]\napt list --installed', ({ arg }) => {
   const sotto = arg[1];
-  if (sotto === 'update') { G.mondo.evento('apt:update'); return 'Get:1 http://http.kali.org/kali kali-rolling InRelease\nLettura elenco pacchetti... Fatto\nTutti i pacchetti sono aggiornati.\n'; }
+  if (sotto === 'update') { G.mondo.evento('apt:update'); return 'Get:1 http://http.kali.org/kali kali-rolling InRelease\n' + G.t('apt_reading') + '\n' + G.t('apt_uptodate') + '\n'; }
   if (sotto === 'upgrade' || sotto === 'full-upgrade' || sotto === 'dist-upgrade') {
-    if (!(G.mondo.eventi || {})['apt:update']) return { err: 'E: prima aggiorna l\'elenco con: apt update', code: 100 };
-    G.mondo.evento('apt:upgrade'); return 'Lettura elenco pacchetti... Fatto\nCalcolo dell\'aggiornamento... Fatto\n0 aggiornati, 0 installati, 0 da rimuovere.\n';
+    if (!(G.mondo.eventi || {})['apt:update']) return { err: G.t('apt_need_update'), code: 100 };
+    G.mondo.evento('apt:upgrade'); return G.t('apt_reading') + '\n' + G.t('apt_dep') + '\n';
   }
   if (sotto === 'install') {
     const pac = arg.slice(2).filter((w) => w && w[0] !== '-');
-    if (!pac.length) return { err: 'E: indica cosa installare, es: apt install nmap', code: 100 };
+    if (!pac.length) return { err: G.t('apt_need_install'), code: 100 };
     pac.forEach((p) => G.mondo.evento('apt:install:' + p));
-    return 'Lettura elenco pacchetti... Fatto\nI NUOVI pacchetti seguenti saranno installati:\n  ' + pac.join(' ') + '\n' + pac.map((p) => 'Scaricamento di ' + p + '...\nEstrazione di ' + p + '...\nConfigurazione di ' + p + '...').join('\n') + '\nFatto.\n';
+    return G.t('apt_reading') + '\n' + G.t('apt_newpkgs') + '\n  ' + pac.join(' ') + '\n' + pac.map((p) => G.t('apt_fetch') + p + '...\n' + G.t('apt_unpack') + p + '...\n' + G.t('apt_setup') + p + '...').join('\n') + '\n' + G.t('apt_done') + '\n';
   }
-  if (sotto === 'list') { const inst = Object.keys(G.mondo.eventi || {}).filter((k) => k.indexOf('apt:install:') === 0).map((k) => k.slice(12)); return inst.length ? 'In elenco... (installati da te)\n' + inst.map((p) => '  ' + p + '/kali-rolling  installato').join('\n') + '\n' : 'Non hai ancora installato pacchetti.\n'; }
-  if (sotto === 'show' && arg[2]) return 'Package: ' + arg[2] + '\nStato: ' + ((G.mondo.eventi || {})['apt:install:' + arg[2]] ? 'installato' : 'non installato') + '\n';
-  return { err: 'Uso: apt [update | upgrade | install NOME | list --installed]', code: 100 };
+  if (sotto === 'list') { const inst = Object.keys(G.mondo.eventi || {}).filter((k) => k.indexOf('apt:install:') === 0).map((k) => k.slice(12)); return inst.length ? G.t('apt_listing') + '\n' + inst.map((p) => '  ' + p + '/kali-rolling  ' + G.t('apt_installed')).join('\n') + '\n' : G.t('apt_none') + '\n'; }
+  if (sotto === 'show' && arg[2]) return 'Package: ' + arg[2] + '\n' + G.t('apt_status') + ((G.mondo.eventi || {})['apt:install:' + arg[2]] ? G.t('apt_installed') : G.t('apt_not_installed')) + '\n';
+  return { err: G.t('apt_usage'), code: 100 };
 }, { kali: true });
 G.comandi['apt-get'] = G.comandi.apt;
 
@@ -4600,6 +4600,40 @@ G.glossarioEN = [
   { t: 'SQL', c: 'Security', s: 'The language to query databases. E.g. SELECT reads data from a table.' },
 ];
 </script>
+<script>/* English descriptions of the terminal commands (shown in "help" and "man").
+   Used only when the language is English; otherwise the Italian descriptions set with G.com are used.
+   To change a description, edit the line for that command. */
+G.comandiDesEN = {
+  apt: 'update the system and install programs', arp: 'show nearby computers already contacted',
+  awk: 'process text by columns', base64: 'encode and decode Base64', bash: 'run a script or open a new shell',
+  cat: 'show the content of files', cd: 'change folder', chmod: 'change permissions', chown: 'change the owner (needs root)',
+  clear: 'clear the screen', cp: 'copy files', crontab: 'show the scheduled tasks', curl: 'send web requests',
+  date: 'show date and time', dig: 'query DNS', echo: 'print some text', env: 'show the variables or start a program',
+  exiftool: 'show the hidden metadata in photos and documents', exit: 'leave the session', export: 'set a variable',
+  'false': 'always fails', file: 'recognise a file type from its content', find: 'search files by name, owner or permissions',
+  ftp: 'download files from an FTP server', gobuster: 'look for hidden pages and folders with a wordlist',
+  grep: 'search for text in files', groups: 'show the groups', head: 'show the first lines', help: 'list the available commands',
+  history: 'show the commands already used', host: 'translate a name into an address', hostname: 'show the computer name',
+  id: 'show user and groups', ifconfig: 'show the addresses (old command)', ip: 'show network addresses and routes',
+  kill: 'close a process', less: 'show a file (here it is the same as cat)', ls: 'list the files', man: 'explain a command',
+  mkdir: 'create a folder', more: 'show a file (here it is the same as cat)', mv: 'move or rename', nano: 'open a simple text editor',
+  nc: 'open a simple connection to a port', netstat: 'like ss', nmap: 'discover computers, ports and services',
+  node: 'run JavaScript programs', nslookup: 'query DNS (simple version)', ping: 'check whether a computer responds',
+  printf: 'print text with a format', ps: 'list the processes', pwd: 'show the folder you are in', python3: 'run Python programs',
+  read: 'read a line into a variable', rm: 'delete files', rmdir: 'delete an empty folder', scp: 'copy files over SSH',
+  seq: 'print a series of numbers', sleep: 'wait', smbclient: 'list and open shared folders', sqlite3: 'query a database',
+  ss: 'show listening ports and connections', ssh: 'log in to another computer', strings: 'show the readable text inside a file',
+  su: 'become another user', sudo: 'run a command as root, if you are allowed', systemctl: 'manage the services',
+  tail: 'show the last lines', tee: 'save to a file and show it at the same time', test: 'check a condition',
+  top: 'show the heaviest processes', touch: 'create an empty file', tr: 'change or remove characters',
+  traceroute: 'show the hops to a computer', 'true': 'always succeeds', tshark: 'read a captured traffic file',
+  ufw: 'manage the firewall', uname: 'show the system and kernel', wc: 'count lines, words and bytes', wget: 'download a file',
+  which: 'say where a command is', whoami: 'say which user you are', whois: 'show who a domain is registered to',
+  wireshark: 'open the traffic in the Packets panel', xargs: 'use the input as a command\'s arguments', xxd: 'show the bytes in hexadecimal',
+};
+// Restituisce la descrizione di un comando nella lingua giusta.
+G.descrComando = (k) => (G.lingua === 'en' && G.comandiDesEN && G.comandiDesEN[k]) ? G.comandiDesEN[k] : (G.comandi[k] ? G.comandi[k].des : '');
+</script>
 <script>/* Traguardi: medaglie "a tappe" che si sbloccano completando un certo numero di capitoli.
    Sono un riconoscimento in piu' rispetto alla medaglia del singolo capitolo, per dare
    il senso del percorso.
@@ -5753,7 +5787,12 @@ G.STR = {
     fb_titolo: 'Lascia un feedback', fb_guida: 'Facoltativo. Dai un voto e, se vuoi, scrivi cosa cambieresti o aggiungeresti. Si aprira\' la tua email, gia\' pronta da inviare.',
     fb_voto: 'Quanto ti piace l\'Accademia?', fb_cosa: 'Cosa cambieresti o aggiungeresti? (facoltativo)', fb_ph: 'Scrivi qui il tuo suggerimento...',
     fb_invia: 'Invia il feedback', fb_chiudi: 'Chiudi', fb_grazie: 'Grazie! Si e\' aperta la tua email: controlla e invia.', fb_scegli: 'Scegli prima quante stelle.',
-    fb_oggetto: 'Feedback Accademia Hacking', fb_stelle: 'stelle', fb_corpo_voto: 'Voto', fb_corpo_sugg: 'Suggerimento', fb_google: 'Lascia una recensione su Google', fb_google_nota: 'La recensione e\' pubblica sulla scheda Google di SP Studio Digitale.', fb_oppure_sugg: 'Oppure mandaci un suggerimento privato:',
+    help_intro: 'Comandi disponibili (man NOME per la spiegazione):', man_nome: 'NOME', man_uso: 'USO', man_nessuna: 'Nessuna voce di manuale per', man_manca: '(manca il nome)',
+    apt_reading: 'Lettura elenco pacchetti... Fatto', apt_uptodate: 'Tutti i pacchetti sono aggiornati.', apt_need_update: 'E: prima aggiorna l\'elenco con: apt update',
+    apt_dep: 'Calcolo dell\'aggiornamento... Fatto\n0 aggiornati, 0 installati, 0 da rimuovere.', apt_need_install: 'E: indica cosa installare, es: apt install nmap',
+    apt_newpkgs: 'I NUOVI pacchetti seguenti saranno installati:', apt_fetch: 'Scaricamento di ', apt_unpack: 'Estrazione di ', apt_setup: 'Configurazione di ', apt_done: 'Fatto.',
+    apt_listing: 'In elenco... (installati da te)', apt_installed: 'installato', apt_none: 'Non hai ancora installato pacchetti.', apt_status: 'Stato: ', apt_not_installed: 'non installato',
+    apt_usage: 'Uso: apt [update | upgrade | install NOME | list --installed]', fb_oggetto: 'Feedback Accademia Hacking', fb_stelle: 'stelle', fb_corpo_voto: 'Voto', fb_corpo_sugg: 'Suggerimento', fb_google: 'Lascia una recensione su Google', fb_google_nota: 'La recensione e\' pubblica sulla scheda Google di SP Studio Digitale.', fb_oppure_sugg: 'Oppure mandaci un suggerimento privato:',
   },
   en: {
     crea_titolo: 'Welcome to the Academy', crea_sotto: 'Create your character before entering the room.',
@@ -5792,7 +5831,12 @@ G.STR = {
     fb_titolo: 'Leave feedback', fb_guida: 'Optional. Give a rating and, if you want, write what you would change or add. Your email will open, ready to send.',
     fb_voto: 'How much do you like the Academy?', fb_cosa: 'What would you change or add? (optional)', fb_ph: 'Write your suggestion here...',
     fb_invia: 'Send feedback', fb_chiudi: 'Close', fb_grazie: 'Thanks! Your email opened: check it and send.', fb_scegli: 'Pick how many stars first.',
-    fb_oggetto: 'Accademia Hacking feedback', fb_stelle: 'stars', fb_corpo_voto: 'Rating', fb_corpo_sugg: 'Suggestion', fb_google: 'Leave a Google review', fb_google_nota: 'The review is public on SP Studio Digitale\'s Google profile.', fb_oppure_sugg: 'Or send us a private suggestion:',
+    help_intro: 'Available commands (man NAME for the explanation):', man_nome: 'NAME', man_uso: 'USAGE', man_nessuna: 'No manual entry for', man_manca: '(name missing)',
+    apt_reading: 'Reading package lists... Done', apt_uptodate: 'All packages are up to date.', apt_need_update: 'E: first update the list with: apt update',
+    apt_dep: 'Building dependency tree... Done\n0 upgraded, 0 newly installed, 0 to remove.', apt_need_install: 'E: say what to install, e.g. apt install nmap',
+    apt_newpkgs: 'The following NEW packages will be installed:', apt_fetch: 'Fetching ', apt_unpack: 'Unpacking ', apt_setup: 'Setting up ', apt_done: 'Done.',
+    apt_listing: 'Listing... (installed by you)', apt_installed: 'installed', apt_none: 'You have not installed any packages yet.', apt_status: 'Status: ', apt_not_installed: 'not installed',
+    apt_usage: 'Usage: apt [update | upgrade | install NAME | list --installed]', fb_oggetto: 'Accademia Hacking feedback', fb_stelle: 'stars', fb_corpo_voto: 'Rating', fb_corpo_sugg: 'Suggestion', fb_google: 'Leave a Google review', fb_google_nota: 'The review is public on SP Studio Digitale\'s Google profile.', fb_oppure_sugg: 'Or send us a private suggestion:',
   },
 };
 
