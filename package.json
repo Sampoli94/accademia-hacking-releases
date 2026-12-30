@@ -1,6 +1,6 @@
 {
   "name": "accademia-hacking",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Accademia Hacking - gioco desktop",
   "main": "main.js",
   "scripts": {
