@@ -2577,7 +2577,7 @@ G.com('find', 'cerca file per nome, proprietario o permessi', 'find CARTELLA [CO
   const t = []; let ex = null; const out = [], err = [];
   for (; i < arg.length; i++) {
     const a = arg[i];
-    if (a === '-exec') { ex = []; i++; while (i < arg.length && arg[i] !== ';' && arg[i] !== '+') ex.push(arg[i++]); } else if (a === '-name' || a === '-iname') { const re = G.guscio.regola(a === '-iname' ? arg[++i].toLowerCase() : arg[++i]); t.push((p, n) => re.test(a === '-iname' ? p.split('/').pop().toLowerCase() : p.split('/').pop())); } else if (a === '-type') { const v = arg[++i]; t.push((p, n) => n.t === v); } else if (a === '-user') { const v = arg[++i]; t.push((p, n) => n.u === v); } else if (a === '-group') { const v = arg[++i]; t.push((p, n) => n.g === v); } else if (a === '-perm') { const v = arg[++i], m = parseInt(v.replace(/^[-/]/, '').replace(/^u=s$/, '4000'), 8); t.push((p, n) => (v[0] === '-' ? (n.m & m) === m : v[0] === '/' ? n.m & m : n.m === m)); } else if (a === '-writable') t.push((p, n) => G.fs.puo(sess, n, 2)); else if (a === '-size') { const v = arg[++i], k = parseInt(v.replace(/^[+-]/, ''), 10) * (/k$/.test(v) ? 1024 : 1); t.push((p, n) => n.t === 'f' && (v[0] === '+' ? n.c.length > k : v[0] === '-' ? n.c.length < k : n.c.length === k)); } else if (a === '-maxdepth') { const v = +arg[++i]; t.push((p, n, l) => l <= v); } else if (!['-print', '-quit', '-o'].includes(a)) return { err: 'find: opzione sconosciuta: ' + a, code: 1 };
+    if (a === '-exec') { ex = []; i++; while (i < arg.length && arg[i] !== ';' && arg[i] !== '+') ex.push(arg[i++]); } else if (a === '-name' || a === '-iname') { const re = G.guscio.regola(a === '-iname' ? arg[++i].toLowerCase() : arg[++i]); t.push((p, n) => re.test(a === '-iname' ? p.split('/').pop().toLowerCase() : p.split('/').pop())); } else if (a === '-type') { const v = arg[++i]; t.push((p, n) => n.t === v); } else if (a === '-user') { const v = arg[++i]; t.push((p, n) => n.u === v); } else if (a === '-group') { const v = arg[++i]; t.push((p, n) => n.g === v); } else if (a === '-perm') { const v = arg[++i], m = parseInt(v.replace(/^[-/]/, '').replace(/^u=s$/, '4000'), 8); t.push((p, n) => (v[0] === '-' ? (n.m & m) === m : v[0] === '/' ? n.m & m : n.m === m)); } else if (a === '-writable') t.push((p, n) => G.fs.puo(sess, n, 2)); else if (a === '-size') { const v = arg[++i], k = parseInt(v.replace(/^[+-]/, ''), 10) * (/k$/.test(v) ? 1024 : 1); t.push((p, n) => n.t === 'f' && (v[0] === '+' ? n.c.length > k : v[0] === '-' ? n.c.length < k : n.c.length === k)); } else if (a === '-maxdepth') { const v = +arg[++i]; t.push((p, n, l) => l <= v); } else if (!['-print', '-quit', '-o'].includes(a)) return { err: G.t('err_find_opt') + a, code: 1 };
   }
   const trovati = [];
   for (const d of dove.length ? dove : ['.']) {
@@ -2658,7 +2658,7 @@ G.piuFile = (nome, des, uso, fn) => G.com(nome, des, uso, ({ sess, arg }) => {
   return { err: err.join('\n'), code: err.length ? 1 : 0 };
 });
 G.piuFile('touch', 'crea un file vuoto', 'touch FILE', (s, p) => (G.fs.apri(s, p).n ? '' : G.fs.scrivi(s, p, '').err));
-G.piuFile('rm', 'cancella file', 'rm [-r] [-f] FILE', (s, p, o) => { const x = G.fs.apri(s, p); return x.err ? x.err : x.n.t === 'd' && !o.r ? 'Is a directory' : x.ass === '/' ? 'operazione vietata' : G.fs.togli(s, p).err; });
+G.piuFile('rm', 'cancella file', 'rm [-r] [-f] FILE', (s, p, o) => { const x = G.fs.apri(s, p); return x.err ? x.err : x.n.t === 'd' && !o.r ? 'Is a directory' : x.ass === '/' ? G.t('err_rm_forbidden') : G.fs.togli(s, p).err; });
 G.piuFile('rmdir', 'cancella una cartella vuota', 'rmdir CARTELLA', (s, p) => { const x = G.fs.apri(s, p); return x.err || (x.n.t !== 'd' ? 'Not a directory' : Object.keys(x.n.f).length ? 'Directory not empty' : G.fs.togli(s, p).err); });
 G.piuFile('mkdir', 'crea una cartella', 'mkdir [-p] CARTELLA', (s, p, o) => {
   const a = G.fs.assoluto(s, p); if (G.fs.apri(s, p).n) return o.p ? '' : 'File exists';
@@ -2731,7 +2731,7 @@ G.com('file', 'riconosce il tipo di un file dal contenuto', 'file FILE', ({ sess
 
 // Sezione 8 - Aiuto, variabili e script Bash
 G.com('help', 'elenca i comandi disponibili', 'help', ({ sess }) => G.t('help_intro') + '\n\n' + Object.keys(G.comandi).filter((k) => !G.comandi[k].kali || sess.host.id === 'kali').sort().map((k) => '  ' + G.pad(k, 24) + G.descrComando(k)).join('\n') + '\n');
-G.com('man', 'spiega un comando', 'man COMANDO', ({ arg }) => { const c = G.comandi[arg[1]]; return c ? G.t('man_nome') + '\n  ' + arg[1] + ' - ' + G.descrComando(arg[1]) + '\n\n' + G.t('man_uso') + '\n  ' + c.uso.replace(/\n/g, '\n  ') + '\n' : { err: G.t('man_nessuna') + ' ' + (arg[1] || G.t('man_manca')), code: 1 }; });
+G.com('man', 'spiega un comando', 'man COMANDO', ({ arg }) => { const c = G.comandi[arg[1]]; return c ? G.t('man_nome') + '\n  ' + arg[1] + ' - ' + G.descrComando(arg[1]) + '\n\n' + G.t('man_uso') + '\n  ' + G.usoComando(arg[1]).replace(/\n/g, '\n  ') + '\n' : { err: G.t('man_nessuna') + ' ' + (arg[1] || G.t('man_manca')), code: 1 }; });
 G.com('clear', 'pulisce lo schermo', 'clear', ({ term }) => { if (term.pulisci) term.pulisci(); return ''; });
 G.com('echo', 'scrive un testo', 'echo [-n] [-e] TESTO', ({ arg }) => { const a = arg.slice(1); let n = false, e = false; while (/^-[ne]+$/.test(a[0] || '')) { const x = a.shift(); n = n || x.includes('n'); e = e || x.includes('e'); } let t = a.join(' '); if (e) t = t.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))); return t + (n ? '' : '\n'); });
 G.com('printf', 'scrive un testo con un formato', "printf 'Porta %s\\n' 80", ({ arg }) => { let k = 2; return (arg[1] || '').replace(/%[sd]/g, () => (arg[k++] !== undefined ? arg[k - 1] : '')).replace(/\\n/g, '\n').replace(/\\t/g, '\t'); });
@@ -2906,7 +2906,7 @@ G.com('ssh', 'entra in un altro computer', 'ssh [-p PORTA] UTENTE@INDIRIZZO', as
 });
 G.com('scp', 'copia file attraverso SSH', 'scp FILE UTENTE@IP:/percorso\nscp UTENTE@IP:/percorso/file .', async ({ sess, arg, term }) => {
   const { o, r } = G.opz(arg, 'P'); if (r.length < 2) return { err: 'usage: scp ORIGINE DESTINAZIONE', code: 1 };
-  const rem = r.findIndex((x) => /^[^/]*:/.test(x)), m = (r[rem] || '').match(/^(?:([^@]+)@)?([^:]+):(.*)$/); if (!m) return { err: 'scp: manca il computer remoto', code: 1 };
+  const rem = r.findIndex((x) => /^[^/]*:/.test(x)), m = (r[rem] || '').match(/^(?:([^@]+)@)?([^:]+):(.*)$/); if (!m) return { err: G.t('err_scp_remote'), code: 1 };
   const c = G.collegaServizio(sess, m[2], +(o.P || 22), 'scp'); if (c.err) return { err: c.err, code: 1 }; const u = m[1] || sess.utente;
   const p = await term.leggi(u + '@' + m[2] + "'s password: ", { nascosto: true }); if (!c.h.utenti[u] || c.h.utenti[u].pw !== p) return { err: 'Permission denied.', code: 1 };
   const la = G.guscio.sessione(c.h, u, term), [a, b] = rem === 0 ? [la, sess] : [sess, la], da = rem === 0 ? m[3] : r[0]; let verso = rem === 0 ? r[1] : m[3] || '~';
@@ -2960,7 +2960,7 @@ G.com('dig', 'interroga il DNS', 'dig NOME [TIPO]              TIPO: A, MX, TXT,
 });
 G.com('nslookup', 'interroga il DNS (versione semplice)', 'nslookup [-type=MX] NOME', ({ arg }) => { const { o, r } = G.opz(arg), k = Object.keys(o).join(''), tipo = ((arg.find((x) => /^-(type|query)=/.test(x)) || '').split('=')[1] || 'A').toUpperCase(), v = G.dns(r[0] || '', tipo); return 'Server:  10.10.0.1\n\n' + (v.length ? v.map((x) => 'Name: ' + r[0] + (k ? '' : '') + '\n' + tipo + ': ' + x).join('\n') : "** server can't find " + r[0] + ': NXDOMAIN') + '\n'; });
 G.com('host', 'traduce un nome in indirizzo', 'host NOME', ({ arg }) => { const v = G.dns(arg[1] || '', 'A'); return v.length ? v.map((x) => arg[1] + ' has address ' + x).join('\n') + '\n' : { out: 'Host ' + arg[1] + ' not found: 3(NXDOMAIN)\n', code: 1 }; });
-G.com('whois', 'mostra a chi è registrato un dominio', 'whois DOMINIO', ({ arg }) => G.whois[arg[1]] || { err: 'Nessuna informazione per ' + arg[1], code: 1 });
+G.com('whois', 'mostra a chi è registrato un dominio', 'whois DOMINIO', ({ arg }) => G.whois[arg[1]] || { err: G.t('err_whois') + arg[1], code: 1 });
 
 // Sezione 3 - Nmap: scelta di bersagli e porte
 G.nmap = {};
@@ -3008,7 +3008,7 @@ G.com('nmap', 'scopre computer, porte e servizi', 'nmap [OPZIONI] BERSAGLIO     
 
 // Sezione 5 - Netcat e FTP
 G.com('nc', 'apre una connessione semplice verso una porta', 'nc -nv INDIRIZZO PORTA     si collega\nnc -zv INDIRIZZO PORTA     controlla solo se è aperta', async ({ sess, arg, ing, term }) => {
-  const { o, r } = G.opz(arg, 'w'), porta = +r[1]; if (o.l) return { err: 'nc: in questo laboratorio puoi solo collegarti, non restare in ascolto.', code: 1 };
+  const { o, r } = G.opz(arg, 'w'), porta = +r[1]; if (o.l) return { err: G.t('err_nc_listen'), code: 1 };
   if (!porta) return { err: 'usage: nc [-nvz] indirizzo porta', code: 1 };
   const c = G.collegaServizio(sess, r[0], porta, 'nc'); if (c.err) return { err: '(UNKNOWN) [' + r[0] + '] ' + porta + ' : ' + c.err.split(': ').pop(), code: 1 };
   if (o.v || o.z) term.scrivi('(UNKNOWN) [' + r[0] + '] ' + porta + ' open'); if (o.z) return {}; const s = c.s;
@@ -3060,7 +3060,7 @@ G.filtroPacchetti = (t) => {
     if (/^[a-z]+$/i.test(e)) return (p) => p.pr.toLowerCase() === e.toLowerCase() || (e === 'tcp' && p.tcp) || (e === 'ip');
     if ((m = e.match(/^(frame|http|tcp|ftp|dns)\s+contains\s+"?(.*?)"?$/i))) return (p) => (p.info + ' ' + (p.corpo || '')).includes(m[2]);
     if ((m = e.match(/^([\w.]+)\s*(==|!=|eq|contains)\s*"?(.*?)"?$/))) { const [, k, o, v] = m; const ok = (p) => (k === 'ip.addr' ? p.da === v || p.a === v : k === 'ip.src' ? p.da === v : k === 'ip.dst' ? p.a === v : /^(tcp|udp)\.port$/.test(k) ? +v === p.pa || +v === p.pd : /dstport/.test(k) ? +v === p.pa : /srcport/.test(k) ? +v === p.pd : k === 'http.request.method' ? p.info.startsWith(v + ' ') : (p.info + (p.corpo || '')).includes(v)); return (p) => ok(p) === (o !== '!='); }
-    throw new Error('filtro non valido: ' + e);
+    throw new Error(G.t('err_filtro') + e);
   };
   const o = t.split(/\|\||\bor\b/).map((x) => x.split(/&&|\band\b/).map(uno)); return (p) => o.some((v) => v.every((f) => f(p)));
 };
@@ -3069,7 +3069,7 @@ G.com('tshark', 'legge un file di traffico catturato', 'tshark -r FILE.pcap\ntsh
   let q = () => true; try { if (o.Y) q = G.filtroPacchetti(o.Y); } catch (e) { return { err: 'tshark: ' + e.message, code: 2 }; }
   return f.n.dati.map((p, i) => [p, i + 1]).filter(([p]) => q(p)).map(([p, i]) => String(i).padStart(4) + ' ' + p.t.toFixed(3) + ' ' + p.da + ' -> ' + p.a + ' ' + p.pr + ' ' + p.info + (o.V && p.corpo ? '\n      ' + p.corpo.replace(/\n/g, '\n      ') : '')).join('\n') + '\n';
 });
-G.com('wireshark', 'apre il traffico nel pannello Pacchetti', 'wireshark FILE.pcap', ({ sess, arg }) => { const f = G.fs.leggi(sess, arg[1] || ''); if (f.err || !f.n.dati) return { err: 'wireshark: file non valido', code: 1 }; G.mondo.cattura = f.n.dati; if (G.schermo.apri) G.schermo.apri('pacchetti'); return {}; }, { kali: true });
+G.com('wireshark', 'apre il traffico nel pannello Pacchetti', 'wireshark FILE.pcap', ({ sess, arg }) => { const f = G.fs.leggi(sess, arg[1] || ''); if (f.err || !f.n.dati) return { err: G.t('err_wireshark'), code: 1 }; G.mondo.cattura = f.n.dati; if (G.schermo.apri) G.schermo.apri('pacchetti'); return {}; }, { kali: true });
 </script>
 <script>/* Programmazione e web: Python, SQLite, Node, curl, ricerca di pagine.
    Indice:
@@ -3142,7 +3142,7 @@ G.com('node', 'esegue programmi JavaScript', 'node FILE.js\nnode -e "console.log
 // Sezione 5 - curl e wget
 G.com('curl', 'invia richieste web', 'curl INDIRIZZO\n  -I                  solo le intestazioni della risposta\n  -i                  intestazioni e contenuto\n  -X POST             cambia il metodo\n  -d "a=1&b=2"        invia dati (POST)\n  --data-urlencode "a=testo con spazi"\n  -b "nome=valore"    invia un cookie\n  -H "Nome: valore"   aggiunge un\'intestazione\n  -G                  mette i dati nell\'indirizzo\n  -o FILE             salva in un file\n  -L                  segue i rinvii', ({ sess, arg }) => {
   const dati = [], te = { 'User-Agent': 'curl/8.11.0', Accept: '*/*' }; for (let i = 1; i < arg.length; i++) { if (arg[i] === '-d' || arg[i] === '--data' || arg[i] === '--data-raw') dati.push(arg[i + 1]); if (arg[i] === '--data-urlencode') { const v = arg[i + 1] || '', k = v.indexOf('='); dati.push(v.slice(0, k + 1) + encodeURIComponent(v.slice(k + 1))); } if (arg[i] === '-H') { const k = (arg[i + 1] || '').indexOf(':'); te[arg[i + 1].slice(0, k).trim()] = arg[i + 1].slice(k + 1).trim(); } }
-  const { o, r } = G.opz(arg, 'X d H b o u A data data-raw data-urlencode'); if (!r[0]) return { err: 'curl: (3) manca l\'indirizzo', code: 3 }; if (o.b) te.Cookie = o.b; if (o.A) te['User-Agent'] = o.A; let url = r[0], corpo = dati.join('&');
+  const { o, r } = G.opz(arg, 'X d H b o u A data data-raw data-urlencode'); if (!r[0]) return { err: G.t('err_curl_addr'), code: 3 }; if (o.b) te.Cookie = o.b; if (o.A) te['User-Agent'] = o.A; let url = r[0], corpo = dati.join('&');
   if (o.G && corpo) { url += (url.includes('?') ? '&' : '?') + corpo; corpo = ''; } let x = G.web.invia(sess, { metodo: o.X || (corpo ? 'POST' : 'GET'), url, testate: te, corpo }); for (let k = 0; o.L && !x.err && [301, 302].includes(x.stato) && k < 5; k++) { url = G.web.unisci(url, x.testate.Location); x = G.web.invia(sess, { url, testate: te }); }
   if (x.err) return { err: 'curl: (' + (x.cod || 1) + ') ' + x.err, code: x.cod || 1 }; const t = G.web.testoRisposta(x), testa = t.split('\n\n')[0]; const out = o.I ? testa + '\n' : o.i || o.v ? t + '\n' : x.corpo + (x.corpo.endsWith('\n') ? '' : '\n');
   if (o.o) { const w = G.fs.scrivi(sess, o.o, x.corpo); if (w.err) return { err: 'curl: ' + w.err, code: 23 }; if (x.nodo) for (const k of ['prog', 'meta', 'dati']) if (x.nodo[k]) w.n[k] = x.nodo[k]; return {}; } return out;
@@ -4633,6 +4633,59 @@ G.comandiDesEN = {
 };
 // Restituisce la descrizione di un comando nella lingua giusta.
 G.descrComando = (k) => (G.lingua === 'en' && G.comandiDesEN && G.comandiDesEN[k]) ? G.comandiDesEN[k] : (G.comandi[k] ? G.comandi[k].des : '');
+
+/* English "usage" texts shown by "man" (only for commands whose Italian usage had descriptive text).
+   For a command not listed here, man falls back to the Italian usage (which is plain syntax). */
+G.comandiUsoEN = {
+  cd: 'cd FOLDER\n  cd ..   go back up\n  cd ~    go to your home folder',
+  ls: 'ls [-l] [-a] [-h] [PATH]\n  -l   show permissions, owner and size\n  -a   show hidden files too',
+  grep: 'grep [OPTIONS] TEXT [FILE]\n  -i   ignore upper/lower case\n  -v   show the lines that do NOT contain the text\n  -c   count the matching lines\n  -n   show the line number\n  -r   search in subfolders too\n  -o   show only the matching part\n  -l   show only the file names\n  -E   extended regular expressions',
+  find: 'find FOLDER [CONDITIONS]\n  -name "*.txt"     by name\n  -type f | d       only files or only folders\n  -user NAME        by owner\n  -perm -4000       with those permissions\n  -size +100c       by size in bytes\n  -exec COMMAND {} \\;   run a command on each result',
+  rmdir: 'rmdir FOLDER',
+  mkdir: 'mkdir [-p] FOLDER',
+  chmod: 'chmod 640 FILE       with numbers (read 4, write 2, execute 1)\nchmod u+x FILE       with letters (u owner, g group, o others, a all)',
+  chown: 'chown USER[:GROUP] FILE',
+  export: 'export NAME=VALUE',
+  cp: 'cp [-r] SOURCE DEST',
+  mv: 'mv SOURCE DEST',
+  seq: 'seq START END',
+  read: 'read [-p "Question"] VARIABLE',
+  test: '[ -f FILE ]  the file exists\n[ "$A" = "$B" ]  equal text\n[ $N -gt 5 ]  greater number',
+  sleep: 'sleep SECONDS',
+  base64: 'base64 FILE        encode\nbase64 -d FILE     decode',
+  xxd: 'xxd FILE\nxxd -r -p FILE   from hexadecimal to text',
+  echo: 'echo [-n] [-e] TEXT',
+  head: 'head [-n NUMBER] FILE',
+  tail: 'tail [-n NUMBER] FILE',
+  bash: 'bash SCRIPT\nbash -c "COMMANDS"\nbash -p   keeps the privileges of a SUID program',
+  sudo: 'sudo COMMAND\nsudo -l   show what you are allowed to run',
+  su: 'su [-] USER',
+  kill: 'kill [-9] PID',
+  systemctl: 'systemctl status|start|stop|restart|disable SERVICE\nsystemctl list-units',
+  ufw: 'ufw status\nufw allow PORT\nufw deny PORT\nufw enable | disable\nWhen it is active, it blocks everything that is not allowed.',
+  apt: 'apt update\napt upgrade\napt install NAME [NAME...]\napt list --installed',
+  ssh: 'ssh [-p PORT] USER@ADDRESS',
+  scp: 'scp FILE USER@IP:/path\nscp USER@IP:/path/file .',
+  ip: 'ip a       addresses\nip route   routes and gateway\nip neigh   nearby computers already contacted',
+  ping: 'ping [-c NUMBER] ADDRESS',
+  traceroute: 'traceroute ADDRESS',
+  dig: 'dig NAME [TYPE]              TYPE: A, MX, TXT, NS, CNAME\ndig +short NAME              only the answer\ndig axfr @SERVER DOMAIN      ask for the whole zone',
+  nslookup: 'nslookup [-type=MX] NAME',
+  host: 'host NAME',
+  whois: 'whois DOMAIN',
+  nmap: 'nmap [OPTIONS] TARGET      (e.g. 10.10.0.20 or 10.10.0.0/24)\n  -sn        only find the computers that are on\n  -p 22,80   specific ports      -p-   all 65535\n  -sV        service versions\n  -sC        basic scripts     -A    version, scripts and OS\n  -O         operating system (needs root)\n  -sS        SYN scan (needs root)   -sU   UDP ports (needs root)\n  -Pn        do not ping-check the computer first\n  -oN FILE   save the result',
+  nc: 'nc -nv ADDRESS PORT     connects\nnc -zv ADDRESS PORT     only checks if it is open',
+  ftp: 'ftp ADDRESS\nThen: ls, cd, get FILE, bye. Some servers accept the anonymous user.',
+  smbclient: 'smbclient -L //IP -N                  list without a password\nsmbclient -L //IP -U USER%PASSWORD   list as a user\nsmbclient //IP/FOLDER -N             open a folder',
+  tshark: 'tshark -r FILE.pcap\ntshark -r FILE.pcap -Y "http"      with a filter\ntshark -r FILE.pcap -V             with the packet content',
+  python3: 'python3 FILE.py\npython3 -c "print(2+2)"\npython3          open interactive mode (exit() to leave)\nUseful modules: socket, requests, hashlib, math, random, re, time',
+  sqlite3: 'sqlite3 FILE.db "SELECT * FROM table;"\nsqlite3 FILE.db        interactive mode: .tables, .schema, .quit',
+  curl: 'curl ADDRESS\n  -I                  only the response headers\n  -i                  headers and content\n  -X POST             change the method\n  -d "a=1&b=2"        send data (POST)\n  --data-urlencode "a=text with spaces"\n  -b "name=value"     send a cookie\n  -H "Name: value"    add a header',
+  wget: 'wget ADDRESS [-O NAME]',
+  gobuster: 'gobuster dir -u http://ADDRESS -w /usr/share/wordlists/cartelle.txt\n  -x php,txt   also try these extensions\ngobuster dns -d DOMAIN -w /usr/share/wordlists/sottodomini.txt',
+};
+// Restituisce l'uso (testo del man) nella lingua giusta.
+G.usoComando = (k) => (G.lingua === 'en' && G.comandiUsoEN && G.comandiUsoEN[k]) ? G.comandiUsoEN[k] : (G.comandi[k] ? G.comandi[k].uso : '');
 </script>
 <script>/* Traguardi: medaglie "a tappe" che si sbloccano completando un certo numero di capitoli.
    Sono un riconoscimento in piu' rispetto alla medaglia del singolo capitolo, per dare
@@ -5792,7 +5845,8 @@ G.STR = {
     apt_dep: 'Calcolo dell\'aggiornamento... Fatto\n0 aggiornati, 0 installati, 0 da rimuovere.', apt_need_install: 'E: indica cosa installare, es: apt install nmap',
     apt_newpkgs: 'I NUOVI pacchetti seguenti saranno installati:', apt_fetch: 'Scaricamento di ', apt_unpack: 'Estrazione di ', apt_setup: 'Configurazione di ', apt_done: 'Fatto.',
     apt_listing: 'In elenco... (installati da te)', apt_installed: 'installato', apt_none: 'Non hai ancora installato pacchetti.', apt_status: 'Stato: ', apt_not_installed: 'non installato',
-    apt_usage: 'Uso: apt [update | upgrade | install NOME | list --installed]', fb_oggetto: 'Feedback Accademia Hacking', fb_stelle: 'stelle', fb_corpo_voto: 'Voto', fb_corpo_sugg: 'Suggerimento', fb_google: 'Lascia una recensione su Google', fb_google_nota: 'La recensione e\' pubblica sulla scheda Google di SP Studio Digitale.', fb_oppure_sugg: 'Oppure mandaci un suggerimento privato:',
+    apt_usage: 'Uso: apt [update | upgrade | install NOME | list --installed]',
+    err_curl_addr: 'curl: (3) manca l\'indirizzo', err_scp_remote: 'scp: manca il computer remoto', err_find_opt: 'find: opzione sconosciuta: ', err_rm_forbidden: 'operazione vietata', err_whois: 'Nessuna informazione per ', err_nc_listen: 'nc: in questo laboratorio puoi solo collegarti, non restare in ascolto.', err_filtro: 'filtro non valido: ', err_wireshark: 'wireshark: file non valido', fb_oggetto: 'Feedback Accademia Hacking', fb_stelle: 'stelle', fb_corpo_voto: 'Voto', fb_corpo_sugg: 'Suggerimento', fb_google: 'Lascia una recensione su Google', fb_google_nota: 'La recensione e\' pubblica sulla scheda Google di SP Studio Digitale.', fb_oppure_sugg: 'Oppure mandaci un suggerimento privato:',
   },
   en: {
     crea_titolo: 'Welcome to the Academy', crea_sotto: 'Create your character before entering the room.',
@@ -5836,7 +5890,8 @@ G.STR = {
     apt_dep: 'Building dependency tree... Done\n0 upgraded, 0 newly installed, 0 to remove.', apt_need_install: 'E: say what to install, e.g. apt install nmap',
     apt_newpkgs: 'The following NEW packages will be installed:', apt_fetch: 'Fetching ', apt_unpack: 'Unpacking ', apt_setup: 'Setting up ', apt_done: 'Done.',
     apt_listing: 'Listing... (installed by you)', apt_installed: 'installed', apt_none: 'You have not installed any packages yet.', apt_status: 'Status: ', apt_not_installed: 'not installed',
-    apt_usage: 'Usage: apt [update | upgrade | install NAME | list --installed]', fb_oggetto: 'Accademia Hacking feedback', fb_stelle: 'stars', fb_corpo_voto: 'Rating', fb_corpo_sugg: 'Suggestion', fb_google: 'Leave a Google review', fb_google_nota: 'The review is public on SP Studio Digitale\'s Google profile.', fb_oppure_sugg: 'Or send us a private suggestion:',
+    apt_usage: 'Usage: apt [update | upgrade | install NAME | list --installed]',
+    err_curl_addr: 'curl: (3) missing the address', err_scp_remote: 'scp: missing the remote computer', err_find_opt: 'find: unknown option: ', err_rm_forbidden: 'operation not permitted', err_whois: 'No information for ', err_nc_listen: 'nc: in this lab you can only connect, not listen.', err_filtro: 'invalid filter: ', err_wireshark: 'wireshark: invalid file', fb_oggetto: 'Accademia Hacking feedback', fb_stelle: 'stars', fb_corpo_voto: 'Rating', fb_corpo_sugg: 'Suggestion', fb_google: 'Leave a Google review', fb_google_nota: 'The review is public on SP Studio Digitale\'s Google profile.', fb_oppure_sugg: 'Or send us a private suggestion:',
   },
 };
 
@@ -5961,7 +6016,7 @@ G.applicaLingua(G.lingua);
    3. Accendere il mondo e il terminale */
 
 // Numero di versione del gioco: cambialo a ogni aggiornamento (va tenuto uguale in desktop/package.json).
-G.versione = '1.0.3';
+G.versione = '1.0.4';
 
 // Sezione 1 - Attendere le librerie
 // Python (Skulpt) e il database (sql.js) si caricano da file esterni: aspettiamo che siano pronti.
