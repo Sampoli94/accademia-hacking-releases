@@ -3817,6 +3817,11 @@ G.capitoli = [
       ],
     },
   },
+  {
+    id: 'prossimamente', titolo: '16. Prossimamente', bloccato: true, comingSoon: true,
+    sommario: 'Altri capitoli in arrivo: attacco avanzato, wireless e altro ancora. Prossimamente.',
+    testo: 'Stiamo preparando nuovi capitoli per continuare il percorso. Torna a trovarci: il resto arriva presto.',
+  },
 ];
 
 // Sezione 4 - Capitoli ancora da costruire
@@ -3831,7 +3836,7 @@ G.daCostruire = [
 G.montaCapitoli = () => {
   const bloccati = G.daCostruire.map((d) => ({ id: d.id, titolo: d.titolo, bloccato: true, sommario: d.obiettivo, daFare: d, esame: { soglia: 100 } }));
   const tutti = G.capitoli.concat(bloccati);
-  const ordine = ['primi-passi', 'strumenti', 'linux', 'reti', 'ricognizione', 'programmazione', 'sicurezza-web', 'password-hash', 'traffico', 'database-sql', 'automazione', 'hardening', 'indagine', 'specializzazioni', 'difesa'];
+  const ordine = ['primi-passi', 'strumenti', 'linux', 'reti', 'ricognizione', 'programmazione', 'sicurezza-web', 'password-hash', 'traffico', 'database-sql', 'automazione', 'hardening', 'indagine', 'specializzazioni', 'difesa', 'prossimamente'];
   G.capitoli = ordine.map((id) => tutti.find((c) => c.id === id)).filter(Boolean);
 };
 G.montaCapitoli();
@@ -4321,6 +4326,11 @@ G.capitoliEN = [
       ],
     },
   },
+  {
+    id: 'prossimamente', titolo: '16. Coming soon', bloccato: true, comingSoon: true,
+    sommario: 'More chapters on the way: advanced attacks, wireless and more. Coming soon.',
+    testo: 'New chapters are in the works to continue the path. Check back soon: the rest is coming.',
+  },
 ];
 </script>
 <script>/* Testi della storia: il mentore, l'introduzione e i briefing di ogni postazione.
@@ -4700,7 +4710,7 @@ G.traguardi = [
   { soglia: 6, titolo: 'Apprendista', desc: 'Sai esplorare una rete e leggere un sito.' },
   { soglia: 10, titolo: 'Analista', desc: 'Database, hash e traffico non ti spaventano piu\'.' },
   { soglia: 13, titolo: 'Difensore', desc: 'Sai indagare sui log e irrobustire un sistema.' },
-  { soglia: 15, titolo: 'Diplomato all\'Accademia', desc: 'Hai completato tutto il percorso. Complimenti.' },
+  { soglia: 15, titolo: 'Percorso base completato', desc: 'Complimenti! Hai completato il percorso base di hacking etico.' },
 ];
 </script>
 <script>/* Il terminale: la finestra nera dove si scrivono i comandi.
@@ -4900,7 +4910,7 @@ G.pannelli.percorso = (el) => {
   }
   h += '<h2>' + G.t('capitoli') + '</h2><div class="capitoli">';
   G.capitoli.forEach((c, i) => {
-    const sbloc = G.capitoloSbloccato(i), fatto = G.capitoloFatto(i), stato = c.bloccato ? G.t('stato_dacostruire') : fatto ? G.t('superato') : !sbloc ? G.t('stato_bloccato') : G.t('stato_dafare');
+    const sbloc = G.capitoloSbloccato(i), fatto = G.capitoloFatto(i), stato = c.comingSoon ? G.t('stato_prossimamente') : c.bloccato ? G.t('stato_dacostruire') : fatto ? G.t('superato') : !sbloc ? G.t('stato_bloccato') : G.t('stato_dafare');
     const cls = c.bloccato ? 'cap-costruire' : fatto ? 'cap-fatto' : !sbloc ? 'cap-chiuso' : 'cap-aperto';
     h += '<div class="cap ' + cls + '" data-i="' + i + '"><div class="cap-testa"><span class="cap-tit">' + G.html(c.titolo) + '</span><span class="cap-stato">' + stato + '</span></div><div class="cap-som">' + G.html(c.sommario) + '</div></div>';
   });
@@ -4957,6 +4967,14 @@ G.pannelli.capitolo = (el, i) => {
 // Sezione 3 - Percorso: capitolo bloccato
 // Mostra cosa dovrebbe insegnare il capitolo e cosa andrebbe aggiunto per farlo funzionare.
 G.pannelli.bloccato = (el, c) => {
+  if (c.comingSoon) {
+    el.innerHTML = '<div class="pagina"><button class="indietro">' + G.t('cap_tutti') + '</button><h1>' + G.html(c.titolo) + '</h1>' +
+      '<div class="avviso-costruire">' + G.t('prossimamente_badge') + '</div>' +
+      '<p>' + G.html(c.testo || '') + '</p>' +
+      '<p class="guida">' + G.t('prossimamente_nota') + '</p></div>';
+    el.querySelector('.indietro').onclick = () => { G.pannelli.capAperto = null; G.pannelli.percorso(el); };
+    return;
+  }
   const d = c.daFare;
   el.innerHTML = '<div class="pagina"><button class="indietro">&lt; Tutti i capitoli</button><h1>' + G.html(c.titolo) + '</h1>' +
     '<div class="avviso-costruire">Questo capitolo non e\' ancora stato costruito in questa versione del gioco.</div>' +
@@ -5807,7 +5825,7 @@ G.STR = {
     // pannello progressi
     percorso_titolo: 'Percorso di studio', percorso_sotto: 'Studia le lezioni, completa le missioni nel terminale e supera l\'esame per sbloccare il capitolo successivo. Durante gli esami non ricevi aiuti.',
     superati_su: 'su', capitoli_superati: 'capitoli superati', traguardi: 'Traguardi', mancano: 'mancano', capitoli: 'Capitoli', superato: 'Superato',
-    stato_bloccato: 'Bloccato', stato_dafare: 'Da fare', stato_dacostruire: 'Da costruire', cap_tutti: '&lt; Tutti i capitoli', supera_prima: 'Supera prima i capitoli precedenti.',
+    stato_bloccato: 'Bloccato', stato_dafare: 'Da fare', stato_dacostruire: 'Da costruire', stato_prossimamente: 'Prossimamente', prossimamente_badge: 'Prossimamente', prossimamente_nota: 'Nuovi capitoli sono in arrivo. Intanto puoi ripassare i capitoli precedenti.', cap_tutti: '&lt; Tutti i capitoli', supera_prima: 'Supera prima i capitoli precedenti.',
     // postazione: lezione e missioni
     lezioni: 'Lezioni', missioni_terminale: 'Missioni nel terminale', miss_guida: 'Una missione alla volta: completala nel terminale per sbloccare la successiva.',
     fatto: 'fatto', mostra_aiuto: 'Mostra aiuto', missione: 'Missione', ne_restano: 'Ne restano altre', dopo_questa: 'dopo questa.',
@@ -5859,7 +5877,7 @@ G.STR = {
     tut_passo: 'Step', tut_di: 'of', tut_avanti: 'Next', tut_salta: 'Skip', tut_inizia: 'Start', dlg_piutardi: 'Later', dlg_chiudi2: 'Close',
     percorso_titolo: 'Study path', percorso_sotto: 'Study the lessons, complete the missions in the terminal and pass the exam to unlock the next chapter. During exams you get no help.',
     superati_su: 'of', capitoli_superati: 'chapters passed', traguardi: 'Achievements', mancano: 'need', capitoli: 'Chapters', superato: 'Passed',
-    stato_bloccato: 'Locked', stato_dafare: 'To do', stato_dacostruire: 'To build', cap_tutti: '&lt; All chapters', supera_prima: 'Pass the previous chapters first.',
+    stato_bloccato: 'Locked', stato_dafare: 'To do', stato_dacostruire: 'To build', stato_prossimamente: 'Coming soon', prossimamente_badge: 'Coming soon', prossimamente_nota: 'New chapters are on the way. In the meantime you can review the previous chapters.', cap_tutti: '&lt; All chapters', supera_prima: 'Pass the previous chapters first.',
     lezioni: 'Lessons', missioni_terminale: 'Missions in the terminal', miss_guida: 'One mission at a time: complete it in the terminal to unlock the next.',
     fatto: 'done', mostra_aiuto: 'Show hint', missione: 'Mission', ne_restano: 'There are', dopo_questa: 'more after this one.',
     tutte_completate_1: 'You completed all', tutte_completate_2: 'missions of this chapter.',
@@ -5958,7 +5976,7 @@ G.traguardiEN = [
   { soglia: 6, titolo: 'Apprentice', desc: 'You can explore a network and read a site.' },
   { soglia: 10, titolo: 'Analyst', desc: 'Databases, hashes and traffic no longer scare you.' },
   { soglia: 13, titolo: 'Defender', desc: 'You can investigate logs and harden a system.' },
-  { soglia: 15, titolo: 'Academy graduate', desc: 'You completed the whole path. Congratulations.' },
+  { soglia: 15, titolo: 'Basic path completed', desc: "Congratulations! You've completed the basic ethical-hacking path." },
 ];
 
 G.passiTutorialEN = [
@@ -6016,7 +6034,7 @@ G.applicaLingua(G.lingua);
    3. Accendere il mondo e il terminale */
 
 // Numero di versione del gioco: cambialo a ogni aggiornamento (va tenuto uguale in desktop/package.json).
-G.versione = '1.0.4';
+G.versione = '1.0.5';
 
 // Sezione 1 - Attendere le librerie
 // Python (Skulpt) e il database (sql.js) si caricano da file esterni: aspettiamo che siano pronti.
